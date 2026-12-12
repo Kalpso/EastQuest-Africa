@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    color-scheme: dark;
+    background-color: #121411;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #121411;
+    color: #F3EFE4;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .font-stamp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Topographic contour background pattern over #121411 dark canvas */
+.topo-bg {
+  background-color: #121411;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23D4A33A' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M120 15c45 0 85 28 96 68 11 40-12 85-51 108-39 23-92 18-123-12C11 149 8 92 31 54 54 16 88 15 120 15z'/%3E%3Cpath d='M120 42c33 0 62 20 70 49 8 29-9 62-37 79-29 17-68 13-90-9-22-22-24-64-7-91 17-28 42-28 64-28z'/%3E%3Cpath d='M120 72c18 0 36 12 41 29 5 17-5 36-21 46-17 10-40 7-53-5-13-13-14-38-4-53 10-16 25-17 37-17z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.dark .topo-bg {
+  background-color: #121411;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23D4A33A' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M120 15c45 0 85 28 96 68 11 40-12 85-51 108-39 23-92 18-123-12C11 149 8 92 31 54 54 16 88 15 120 15z'/%3E%3Cpath d='M120 42c33 0 62 20 70 49 8 29-9 62-37 79-29 17-68 13-90-9-22-22-24-64-7-91 17-28 42-28 64-28z'/%3E%3Cpath d='M120 72c18 0 36 12 41 29 5 17-5 36-21 46-17 10-40 7-53-5-13-13-14-38-4-53 10-16 25-17 37-17z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Bone-white paper grain for passport pages */
+.paper-grain {
+  background-color: #F6F1E5;
+  background-image: radial-gradient(rgba(28, 29, 26, 0.04) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.dark .paper-grain {
+  background-color: #1D201A;
+  background-image: radial-gradient(rgba(212, 163, 58, 0.05) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

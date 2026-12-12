@@ -1,0 +1,469 @@
+// Prisma + PostGIS schema blueprint for EastQuest Africa (PostgreSQL deployment)
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+enum Role {
+  TRAVELER
+  GUIDE
+  VENDOR
+  COMMUNITY_HOST
+  ADMIN
+}
+
+enum VerificationMethod {
+  GEOFENCE
+  GUIDE_QR
+  EXIF_PHOTO
+  BOOKING
+}
+
+model User {
+  id                String        @id @default(cuid())
+  email             String        @unique
+  name              String
+  handle            String        @unique
+  role              Role          @default(TRAVELER)
+  preferredCurrency String        @default("KES")
+  preferredLanguage String        @default("en")
+  profile           Profile?
+  passport          Passport?
+  stamps            UserStamp[]
+  xpEvents          XpEvent[]
+  bookings          Booking[]
+  reviews           Review[]
+  sightings         SightingReport[]
+  orders            Order[]
+  coupons           Coupon[]
+  posts             Post[]
+  comments          Comment[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  createdAt         DateTime      @default(now())
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio            String?
+  country        String
+  avatarUrl      String
+  archetype      String?
+  liteMode       Boolean  @default(false)
+}
+
+model Passport {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passportNumber String   @unique
+  xp             Int      @default(0)
+  level          String   @default("Explorer")
+  issuedAt       DateTime @default(now())
+}
+
+model Country {
+  code           String        @id
+  name           String
+  currency       String
+  advisoryLevel  String
+  advisoryBanner String
+  destinations   Destination[]
+  advisories     Advisory[]
+}
+
+model Destination {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  name            String
+  countryCode     String
+  country         Country       @relation(fields: [countryCode], references: [code])
+  lat             Float
+  lng             Float
+  elevationMeters Int
+  isHiddenGem     Boolean       @default(false)
+  offBeatenScore  Int           @default(50)
+  crowdLevel      String
+  stamps          Stamp[]
+  gems            Gem[]
+  experiences     Experience[]
+}
+
+model Gem {
+  id            String      @id @default(cuid())
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  summary       String
+  bestSeasons   String[]
+}
+
+model Stamp {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  title         String
+  rarity        String
+  xpValue       Int
+  radiusMeters  Int         @default(3000)
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  userStamps    UserStamp[]
+  challengeSteps ChallengeStep[]
+}
+
+model UserStamp {
+  id               String             @id @default(cuid())
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stampId          String
+  stamp            Stamp              @relation(fields: [stampId], references: [id])
+  method           VerificationMethod
+  verificationMeta String
+  verifiedAt       DateTime           @default(now())
+
+  @@unique([userId, stampId])
+}
+
+model XpEvent {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceType  String
+  sourceId    String
+  amount      Int
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model Level {
+  name  String @id
+  minXp Int
+}
+
+model Challenge {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  title       String
+  bonusXp     Int
+  steps       ChallengeStep[]
+  completions UserChallenge[]
+  badges      Badge[]
+}
+
+model ChallengeStep {
+  id          String    @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+  stampId     String
+  stamp       Stamp     @relation(fields: [stampId], references: [id])
+  order       Int
+}
+
+model UserChallenge {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+  completedAt DateTime  @default(now())
+}
+
+model Badge {
+  id          String      @id @default(cuid())
+  title       String
+  challengeId String
+  challenge   Challenge   @relation(fields: [challengeId], references: [id])
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+  awardedAt DateTime @default(now())
+}
+
+model Guide {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  userId         String
+  name           String
+  countryCode    String
+  adventureScore Int
+  dailyRateMinor Int
+  currency       String
+  verifications  GuideVerification[]
+  availabilities Availability[]
+  experiences    Experience[]
+  bookings       Booking[]
+  reviews        Review[]
+}
+
+model GuideVerification {
+  id        String  @id @default(cuid())
+  guideId   String
+  guide     Guide   @relation(fields: [guideId], references: [id])
+  certName  String
+  verified  Boolean @default(false)
+}
+
+model Availability {
+  id      String   @id @default(cuid())
+  guideId String
+  guide   Guide    @relation(fields: [guideId], references: [id])
+  date    DateTime
+  open    Boolean  @default(true)
+}
+
+model ExperienceCategory {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  experiences Experience[]
+}
+
+model CommunityHost {
+  id              String       @id @default(cuid())
+  name            String
+  benefitPercent  Int
+  shareStatement  String
+  experiences     Experience[]
+}
+
+model Experience {
+  id              String              @id @default(cuid())
+  slug            String              @unique
+  title           String
+  countryCode     String
+  destinationId   String
+  destination     Destination         @relation(fields: [destinationId], references: [id])
+  guideId         String
+  guide           Guide               @relation(fields: [guideId], references: [id])
+  categoryId      String?
+  category        ExperienceCategory? @relation(fields: [categoryId], references: [id])
+  communityHostId String?
+  communityHost   CommunityHost?      @relation(fields: [communityHostId], references: [id])
+  priceMinor      Int
+  currency        String
+  bookings        Booking[]
+  reviews         Review[]
+}
+
+model Booking {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id])
+  guideId      String
+  guide        Guide      @relation(fields: [guideId], references: [id])
+  totalMinor   Int
+  depositMinor Int
+  currency     String
+  status       String
+  payments     Payment[]
+  reviews      Review[]
+  createdAt    DateTime   @default(now())
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  bookingId      String?
+  booking        Booking? @relation(fields: [bookingId], references: [id])
+  method         String
+  amountMinor    Int
+  currency       String
+  status         String
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+}
+
+model Payout {
+  id          String   @id @default(cuid())
+  recipientId String
+  amountMinor Int
+  currency    String
+  status      String
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  bookingId    String
+  booking      Booking    @relation(fields: [bookingId], references: [id])
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+  guideId      String
+  guide        Guide      @relation(fields: [guideId], references: [id])
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id])
+  rating       Int
+  comment      String
+  createdAt    DateTime   @default(now())
+}
+
+model Species {
+  id                 String           @id @default(cuid())
+  commonName         String
+  scientificName     String
+  conservationStatus String
+  isSensitive        Boolean          @default(false)
+  sightings          SightingReport[]
+  lifeLists          LifeListEntry[]
+}
+
+model SightingReport {
+  id               String   @id @default(cuid())
+  speciesId        String
+  species          Species  @relation(fields: [speciesId], references: [id])
+  reporterId       String
+  reporter         User     @relation(fields: [reporterId], references: [id])
+  lat              Float
+  lng              Float
+  publicLat        Float
+  publicLng        Float
+  confidenceScore  Int
+  moderationStatus String
+  publicVisibleAt  DateTime
+  createdAt        DateTime @default(now())
+}
+
+model LifeListEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  speciesId String
+  species   Species  @relation(fields: [speciesId], references: [id])
+  addedAt   DateTime @default(now())
+}
+
+model QuizQuestion {
+  id     String @id @default(cuid())
+  order  Int
+  prompt String
+}
+
+model QuizResult {
+  id        String   @id @default(cuid())
+  userId    String
+  primary   String
+  secondary String
+  createdAt DateTime @default(now())
+}
+
+model Vendor {
+  id               String    @id @default(cuid())
+  name             String
+  madeInEastAfrica Boolean   @default(true)
+  products         Product[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  title       String
+  vendorId    String
+  vendor      Vendor      @relation(fields: [vendorId], references: [id])
+  priceMinor  Int
+  currency    String
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  totalMinor Int
+  currency   String
+  status     String
+  items      OrderItem[]
+  createdAt  DateTime    @default(now())
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  unitMinor Int
+}
+
+model Reward {
+  id            String   @id @default(cuid())
+  title         String
+  xpCost        Int
+  requiredLevel String
+  coupons       Coupon[]
+}
+
+model Coupon {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  rewardId  String
+  reward    Reward   @relation(fields: [rewardId], references: [id])
+  code      String   @unique
+  expiresAt DateTime
+}
+
+model Post {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  comments  Comment[]
+  createdAt DateTime  @default(now())
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+}
+
+model Follow {
+  id          String @id @default(cuid())
+  followerId  String
+  followingId String
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Advisory {
+  id          String  @id @default(cuid())
+  countryCode String
+  country     Country @relation(fields: [countryCode], references: [code])
+  level       String
+  banner      String
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  details    String
+  createdAt  DateTime @default(now())
+}

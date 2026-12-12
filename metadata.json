@@ -1,0 +1,6 @@
+{
+  "name": "EastQuest Africa",
+  "description": "Earn Your Adventure Across East Africa — interactive digital expedition passport, local hero guides, live migration tracker, hidden gems, and AI safari planner.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
